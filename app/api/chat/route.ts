@@ -1,4 +1,4 @@
-import { ChatOpenAI } from "@langchain/openai";
+import { ChatGroq } from "@langchain/groq";
 import { AIMessage, HumanMessage, SystemMessage } from "@langchain/core/messages";
 import { NextResponse } from "next/server";
 
@@ -8,8 +8,8 @@ const systemPrompt = `You are Atlas, a friendly, thoughtful, general-purpose AI 
 
 export async function POST(request: Request) {
   try {
-    if (!process.env.OPENAI_API_KEY) {
-      return NextResponse.json({ error: "Add your OpenAI API key to .env.local, then restart the app." }, { status: 503 });
+    if (!process.env.GROQ_API_KEY) {
+      return NextResponse.json({ error: "Add your Groq API key to .env.local as GROQ_API_KEY, then restart the app." }, { status: 503 });
     }
     const body = await request.json();
     if (!Array.isArray(body.messages) || body.messages.length === 0 || body.messages.length > 40) {
@@ -21,9 +21,9 @@ export async function POST(request: Request) {
       if (message.role === "assistant") return new AIMessage(message.content);
       throw new Error("Unsupported message role.");
     });
-    const model = new ChatOpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-      model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+    const model = new ChatGroq({
+      apiKey: process.env.GROQ_API_KEY,
+      model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
       temperature: 0.7,
       maxTokens: 1200,
       timeout: 45000,
@@ -37,8 +37,8 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Chat request failed:", error);
     const message = error instanceof Error ? error.message : "Something went wrong. Please try again.";
-    const safeMessage = message.includes("API key") || message.includes("401")
-      ? "The API key was rejected. Check OPENAI_API_KEY in .env.local."
+    const safeMessage = message.includes("API key") || message.includes("401") || message.includes("Unauthorized")
+      ? "The Groq API key was rejected. Check GROQ_API_KEY in .env.local."
       : message.includes("429") ? "The API is receiving too many requests. Wait a moment and try again."
       : message.includes("invalid") || message.includes("Unsupported") ? message
       : "I couldn't reach the AI service. Please try again in a moment.";
